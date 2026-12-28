@@ -1,3 +1,5 @@
+#include <cassert>
+#include <optional>
 #include <iostream>
 using namespace std;
 
@@ -71,16 +73,16 @@ void inorder(Node* root) {
 //------------------------------------------------------------------------------
 // 5. FIND MINIMUM AND MAXIMUM IN BST
 //------------------------------------------------------------------------------
-int findMin(Node* root) {
+std::optional<int> findMin(Node* root) {
     while (root && root->left)
         root = root->left;
-    return root ? root->key : -1;
+    return root ? std::optional<int>{root->key} : std::nullopt;
 }
 
-int findMax(Node* root) {
+std::optional<int> findMax(Node* root) {
     while (root && root->right)
         root = root->right;
-    return root ? root->key : -1;
+    return root ? std::optional<int>{root->key} : std::nullopt;
 }
 
 //------------------------------------------------------------------------------
@@ -129,7 +131,7 @@ C++20:
 TIME COMPLEXITY
 ================================================================================
 Search / Insert / Delete:
-- Best/Average: O(log n)
+- Best: O(1) (e.g. search at root); average: O(log n) if reasonably balanced
 - Worst: O(n)     (skewed tree — like a linked list)
 
 Inorder traversal: O(n)
@@ -142,6 +144,14 @@ O Always balance BSTs (e.g., AVL/Red-Black Trees) for guaranteed O(log n)
 O Don’t forget nullptr checks
 O Avoid unnecessary recursion when not needed
 */
+
+// Postorder cleanup: delete children before their parent.
+void destroyTree(Node* root) {
+    if (!root) return;
+    destroyTree(root->left);
+    destroyTree(root->right);
+    delete root;
+}
 
 int main() {
     Node* root = nullptr;
@@ -157,7 +167,7 @@ int main() {
     inorder(root); cout << "\n";
 
     cout << "[Search] 40? " << (search(root, 40) ? "Found" : "Not found") << "\n";
-    cout << "[Min] " << findMin(root) << ", [Max] " << findMax(root) << "\n";
+    cout << "[Min] " << findMin(root).value() << ", [Max] " << findMax(root).value() << "\n";
 
     cout << "[Delete] Deleting 20...\n";
     root = deleteNode(root, 20);
@@ -171,5 +181,10 @@ int main() {
     root = deleteNode(root, 50);
     inorder(root); cout << "\n";
 
+    assert(!search(root, 20) && !search(root, 30) && !search(root, 50));
+    assert(search(root, 60));
+    assert(findMin(root) == 40 && findMax(root) == 80);
+    assert(!findMin(nullptr));
+    destroyTree(root);
     return 0;
 }

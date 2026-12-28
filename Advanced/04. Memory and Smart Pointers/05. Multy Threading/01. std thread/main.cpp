@@ -47,12 +47,12 @@ int main() {
 
     // Detach example: background task
     thread t2(simulate_task, "Detached-Task", 300);
-    t2.detach(); // Run independently; must finish before main exits
+    // t2.detach(); // Illustrative only: ownership and completion must be managed separately.
 
     // Main thread continues
     cout << "[Main] Main thread continues to run.\n";
 
-    this_thread::sleep_for(chrono::milliseconds(400)); // Wait for detached to finish
+    t2.join(); // Sleep is not a synchronization mechanism.
 
     // Bad practice: Do not forget to join or detach a thread
     // thread t3(simulate_task, "Forgotten", 100);
@@ -78,7 +78,7 @@ BEST PRACTICES
 ================================================================================
 - Always call join() or detach() on a thread before it goes out of scope
 - Use join() when you need result or must wait
-- Use detach() for fire-and-forget or background operations
+- Prefer join()/std::jthread; detach only with explicit lifetime management
 - Prefer thread-safe abstractions like std::async when applicable
 - Always check thread.joinable() before calling join()
 */

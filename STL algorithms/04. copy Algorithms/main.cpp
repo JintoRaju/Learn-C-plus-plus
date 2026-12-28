@@ -1,3 +1,4 @@
+#include <iterator>
 #include <iostream>
 #include <vector>
 #include <string>
@@ -36,7 +37,7 @@ void conditional_copy_example() {
     vector<int> src = {1, 2, 3, 4, 5, 6};
     vector<int> evens;
 
-    // Reserve or use back_inserter to auto-expand
+    // Use back_inserter to grow the destination; reserve alone does not resize it
     copy_if(src.begin(), src.end(), back_inserter(evens),
             [](int x) { return x % 2 == 0; });
 
@@ -91,7 +92,7 @@ C++98:
 
 C++11:
 - Added `std::copy_if` and `std::copy_n`
-- Also added `back_inserter()` and lambda support
+- Added lambda support (back_inserter has existed since C++98)
 
 C++20:
 - Added `std::ranges::copy`, `ranges::copy_if`, etc.
@@ -104,4 +105,6 @@ TINY BUT IMPORTANT DETAILS
 - `copy()` requires output range to be pre-sized
     ➜ Use `back_inserter()` to grow automatically (especially with `vector`)
 - `copy_if()` skips items based on condition
-    ➜ Needs inserter like
+    ➜ Use a pre-sized output range or back_inserter.
+- For overlapping ranges, choose the copy direction carefully.
+*/

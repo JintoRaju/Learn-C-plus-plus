@@ -1,3 +1,4 @@
+#include <utility>
 #include <iostream>
 #include <thread>
 #include <future>
@@ -42,7 +43,7 @@ void fulfill_promise(promise<string> prom) {
 void demonstrate_promise_future() {
     promise<string> prom;
     future<string> fut = prom.get_future();
-    thread t(fulfill_promise, move(prom));
+    thread t(fulfill_promise, std::move(prom));
     cout << "[Promise] Message: " << fut.get() << "\n";
     t.join();
 }

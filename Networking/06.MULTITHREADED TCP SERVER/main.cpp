@@ -1,144 +1,59 @@
+#include <cstddef>
+#include <utility>
+#include "../socket_utils.hpp"
+#include <algorithm>
+#include <atomic>
 #include <iostream>
+#include <memory>
+#include <syncstream>
 #include <thread>
 #include <vector>
-#include <cstring>
-#include <unistd.h>
-#include <arpa/inet.h>
-#include <sys/socket.h>
-using namespace std;
 
-/*
-================================================================================
-WHY DO WE NEED THIS TOPIC?
---------------------------------------------------------------------------------
-O In TCP, each client uses a dedicated connection.
-O If one client blocks or takes long to respond, others get delayed.
-O Multithreading allows:
-   - Handling each client independently
-   - Parallelism across CPU cores
-   - Non-blocking behavior per connection (e.g., chat server, file server)
-
-This file:
-O Builds a basic multi-client TCP server
-O Launches a new thread per client
-O Demonstrates `std::thread` and socket lifetime
-
-================================================================================
-TOPICS COVERED:
-1. Accepting multiple clients via `accept()`
-2. Spawning `std::thread` for each client
-3. Gracefully handling client disconnects
-================================================================================
-*/
-
-// =============================================================================
-// CONFIGURATION
-// =============================================================================
+// One thread per client (bounded for this lesson). The worker owns its socket;
+// jthread joins automatically. Finished workers are reclaimed on new accepts.
 constexpr int PORT = 9093;
-constexpr int BUFFER_SIZE = 1024;
+constexpr std::size_t MAX_CLIENTS = 16;
 
-// =============================================================================
-// THREAD FUNCTION FOR EACH CLIENT
-// =============================================================================
-void handle_client(int client_fd, int client_id) {
-    char buffer[BUFFER_SIZE];
-    cout << "[Thread " << client_id << "] Client handler started.\n";
+struct Worker {
+    std::shared_ptr<std::atomic_bool> done;
+    std::jthread thread;
+};
 
-    while (true) {
-        memset(buffer, 0, BUFFER_SIZE);
-        ssize_t bytes = recv(client_fd, buffer, BUFFER_SIZE, 0);
-
-        if (bytes <= 0) {
-            cout << "[Thread " << client_id << "] Client disconnected.\n";
-            break;
-        }
-
-        cout << "[Thread " << client_id << "] Received: " << buffer << "\n";
-        send(client_fd, buffer, bytes, 0); // Echo back
-    }
-
-    close(client_fd);
-}
-
-// =============================================================================
-// MAIN TCP SERVER FUNCTION
-// =============================================================================
 void multithreaded_tcp_server() {
-    int server_fd = socket(AF_INET, SOCK_STREAM, 0);
-    if (server_fd < 0) {
-        perror("socket() failed");
-        return;
-    }
-
-    sockaddr_in server_addr{};
-    server_addr.sin_family = AF_INET;
-    server_addr.sin_port = htons(PORT);
-    server_addr.sin_addr.s_addr = INADDR_ANY;
-
-    if (bind(server_fd, (sockaddr*)&server_addr, sizeof(server_addr)) < 0) {
-        perror("bind() failed");
-        close(server_fd);
-        return;
-    }
-
-    if (listen(server_fd, 10) < 0) {
-        perror("listen() failed");
-        close(server_fd);
-        return;
-    }
-
-    cout << "[Server] Listening on port " << PORT << "...\n";
-
-    int client_id = 0;
-    vector<thread> threads;
-
+    auto listener = lesson_net::tcp_listener(PORT);
+    std::vector<Worker> workers;
+    workers.reserve(MAX_CLIENTS);
+    std::cout << "Thread-per-client server on 127.0.0.1:" << PORT << std::endl;
     while (true) {
-        sockaddr_in client_addr{};
-        socklen_t addrlen = sizeof(client_addr);
-        int client_fd = accept(server_fd, (sockaddr*)&client_addr, &addrlen);
-
-        if (client_fd < 0) {
-            perror("accept() failed");
-            continue;
+        auto client = lesson_net::accept_client(listener.get());
+        std::erase_if(workers, [](const Worker& w) { return w.done->load(); });
+        if (workers.size() >= MAX_CLIENTS) {
+            std::cerr << "Client limit reached\n";
+            continue; // RAII closes the rejected socket.
         }
-
-        ++client_id;
-        cout << "[Server] Accepted client #" << client_id << "\n";
-
-        threads.emplace_back(handle_client, client_fd, client_id);
-        threads.back().detach(); // or join() if you want to wait
+        auto done = std::make_shared<std::atomic_bool>(false);
+        std::jthread thread([socket = std::move(client), done] {
+            try {
+                lesson_net::echo_stream(socket.get());
+            } catch (const std::exception& e) {
+                std::osyncstream(std::cerr) << "Client: " << e.what() << '\n';
+            }
+            done->store(true);
+        });
+        workers.push_back({std::move(done), std::move(thread)});
     }
-
-    close(server_fd);
 }
 
-// =============================================================================
-// MAIN
-// =============================================================================
-int main() {
-    multithreaded_tcp_server();
-    return 0;
+int main(int argc, char* argv[]) {
+    try {
+        if (argc == 2 && std::string(argv[1]) == "server") multithreaded_tcp_server();
+        else std::cout << "Usage: " << argv[0] << " server\n";
+    } catch (const std::exception& e) {
+        std::cerr << e.what() << '\n';
+        return 1;
+    }
 }
 
-/*
-================================================================================
-VERSION NOTES
-================================================================================
-POSIX sockets:
-- Still used in multithreaded servers for decades
-- C APIs still dominate for low-level socket control
-
-C++11 and Beyond:
-- Introduced std::thread — clean cross-platform threading
-- This program requires C++11 or higher
-
-================================================================================
-BEST PRACTICES
-================================================================================
-- Use `std::thread` to isolate client handling
-- Use `detach()` if you're okay with threads running independently
-- Use `join()` if you want to wait for each thread (e.g., in worker pools)
-- Always `close()` the socket when done
-- Protect shared resources with `std::mutex` if needed (not required here)
-- Don't spawn infinite threads in real apps — use thread pool libraries for scale
-*/
+// Blocking I/O per worker is easy to understand. The socket timeout prevents
+// idle clients from using a worker indefinitely. A production server needs
+// coordinated shutdown and stronger admission, duration and resource limits.

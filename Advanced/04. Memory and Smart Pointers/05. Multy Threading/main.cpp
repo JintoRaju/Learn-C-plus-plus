@@ -1,3 +1,4 @@
+#include <cassert>
 #include <iostream>
 #include <thread>               // std::thread
 #include <mutex>                // std::mutex, std::lock_guard
@@ -58,9 +59,8 @@ void detached_function() {
 void join_vs_detach() {
     cout << "\n[3] Join vs Detach:\n";
     thread t2(detached_function);
-    // t2.join();    // Waits (blocking)
-    t2.detach();     // Frees thread to run independently
-    // Note: If main exits early, detached thread may be killed
+    // t2.detach(); // Illustrative only: no reliable completion guarantee.
+    t2.join(); // Safe default; wait until all work is finished.
 }
 
 // ======================================================================
@@ -69,25 +69,14 @@ void join_vs_detach() {
 // Two threads write to same variable without sync → undefined behavior
 // ======================================================================
 
-int counter = 0;
-
-void unsafe_increment() {
-    for (int i = 0; i < 10000; ++i) {
-        ++counter; // Not thread-safe!
-    }
-}
-
+// Do not execute this anti-pattern: concurrent ++counter on a plain int
+// is a data race, so there is no guaranteed result (not just lost updates).
+// int counter = 0;
+// thread t1([] { ++counter; });
+// thread t2([] { ++counter; });
+// t1.join(); t2.join();
 void show_race_condition() {
-    cout << "\n[4] Race Condition (unsafe counter):\n";
-    counter = 0;
-
-    thread t1(unsafe_increment);
-    thread t2(unsafe_increment);
-
-    t1.join();
-    t2.join();
-
-    cout << "Expected: 20000, Got: " << counter << "\n"; // Likely wrong!
+    cout << "[Unsafe example] Not executed: concurrent writes to a plain int are undefined behavior.\n";
 }
 
 // ======================================================================
@@ -114,6 +103,7 @@ void mutex_demo() {
     t1.join();
     t2.join();
 
+    assert(safe_counter == 20000);
     cout << "Safe counter: " << safe_counter << "\n";
 }
 
@@ -221,7 +211,7 @@ VERSION NOTES
 - std::shared_mutex, std::scoped_lock for multiple mutex locking
 
 ✅ C++20:
-- atomic<T>::wait()/notify_one() (wait-free condition vars)
+- atomic<T>::wait()/notify_one() (waiting on an atomic value; not wait-free)
 - Improved concurrency guarantees
 - Coroutine support (co_await) also related to async models
 

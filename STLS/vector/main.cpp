@@ -1,3 +1,5 @@
+#include <cstddef>
+#include <utility>
 #include <iostream>
 #include <vector>
 #include <string>
@@ -59,7 +61,7 @@ int main() {
     vector<int> v2 = {10, 20, 30};      // C++11 initializer list
     vector<int> v3(5, 100);             // 5 elements, each 100
     vector<int> v4(v2);                 // copy constructor
-    vector<int> v5 = move(v3);          // move constructor (C++11+)
+    vector<int> v5 = std::move(v3);          // move constructor (C++11+)
 
     cout << "v2 size = " << v2.size() << endl;
     cout << "v3 moved, now size = " << v3.size() << endl;
@@ -98,7 +100,7 @@ int main() {
     names.push_back("Alice");
     names.push_back("Bob");
 
-    consume_vector(move(names)); // move instead of copy
+    consume_vector(std::move(names)); // move instead of copy
     inspect_vector(names);       // names is now in valid but unspecified state
 
     return 0;
@@ -164,7 +166,7 @@ Iterating:
 
 Other:
     v.size(), v.capacity(), v.empty()
-    move(v), copy(v), swap(v1, v2)
+    std::move(v), copy(v), swap(v1, v2)
 
 ============================================================================
 MOVE SEMANTICS WITH VECTOR

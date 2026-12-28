@@ -1,3 +1,5 @@
+#include <iterator>
+#include <utility>
 #include <iostream>
 #include <memory>     // For smart pointers
 #include <string>
@@ -43,14 +45,14 @@ void raw_pointer_problem() {
 
 // 2. UNIQUE_PTR – C++11
 void unique_ptr_demo() {
-    cout << "\n[2] unique_ptr – exclusive ownership (C++11):\n";
+    cout << "\n[2] unique_ptr – exclusive ownership (C++11; make_unique C++14):\n";
 
     unique_ptr<Logger> uptr1 = make_unique<Logger>("Unique_1");
 
     // unique_ptr ensures that only one owner exists
     // unique_ptr<Logger> uptr2 = uptr1; // ERROR: copy not allowed
 
-    unique_ptr<Logger> uptr2 = move(uptr1); // ownership transferred
+    unique_ptr<Logger> uptr2 = std::move(uptr1); // ownership transferred
 
     if (!uptr1) cout << "uptr1 is now null after move\n";
 
@@ -87,9 +89,9 @@ void weak_ptr_demo() {
         cout << "Still alive\n";
 }
 
-// 5. make_unique and make_shared – C++14+
+// 5. make_unique (C++14) and make_shared (C++11)
 void factory_methods_demo() {
-    cout << "\n[5] make_unique / make_shared (C++14+):\n";
+    cout << "\n[5] make_unique (C++14) / make_shared (C++11):\n";
 
     auto up = make_unique<Logger>("make_unique()");
     auto sp = make_shared<Logger>("make_shared()");

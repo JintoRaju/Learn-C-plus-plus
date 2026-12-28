@@ -1,3 +1,4 @@
+#include <cstddef>
 #include <iostream>
 #include <array>
 using namespace std;
@@ -43,7 +44,7 @@ void print_array_2(int (&arr)[5]) {  // reference to array of 5 ints
 //
 void print_array_3(std::array<int, 5> arr) {
     cout << "[print_array_3] using std::array (copy by value):\n";
-    for (int i = 0; i < arr.size(); ++i) {
+    for (std::size_t i = 0; i < arr.size(); ++i) {
         cout << "arr[" << i << "] = " << arr[i] << endl;
     }
 }

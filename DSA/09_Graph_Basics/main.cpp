@@ -1,3 +1,4 @@
+#include <stdexcept>
 #include <iostream>
 #include <vector>
 #include <queue>
@@ -35,11 +36,18 @@ class Graph {
     vector<vector<int>> adj;
 
 public:
-    Graph(int V) : V(V) {
+    explicit Graph(int V) : V(V) {
+        if (V < 0) throw std::invalid_argument("negative vertex count");
         adj.resize(V);
     }
 
+    void validateVertex(int v) const {
+        if (v < 0 || v >= V) throw std::out_of_range("invalid vertex");
+    }
+
     void addEdge(int u, int v) {
+        validateVertex(u);
+        validateVertex(v);
         adj[u].push_back(v);
         adj[v].push_back(u); // For undirected graph
     }
@@ -48,6 +56,7 @@ public:
     // 2. BFS (Breadth-First Search)
     //----------------------------------------------------------------------
     void BFS(int start) {
+        validateVertex(start);
         vector<bool> visited(V, false);
         queue<int> q;
 
@@ -72,6 +81,7 @@ public:
     //----------------------------------------------------------------------    
     // 3. DFS (Depth-First Search) — Recursive
     //----------------------------------------------------------------------
+private:
     void DFSUtil(int node, vector<bool>& visited) {
         visited[node] = true;
         cout << node << " ";
@@ -82,7 +92,9 @@ public:
         }
     }
 
+public:
     void DFS(int start) {
+        validateVertex(start);
         vector<bool> visited(V, false);
         cout << "[DFS from node " << start << "]: ";
         DFSUtil(start, visited);

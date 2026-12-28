@@ -1,3 +1,5 @@
+#include <cassert>
+#include <iterator>
 #include <iostream>
 using namespace std;
 
@@ -139,5 +141,13 @@ int main() {
     deleteNode(head, 20);  // remove 20
     printList(head);       // 10 → 30 → 40
 
+    assert(head->data == 10 && head->next->data == 30);
+    assert(!search(head, 20) && search(head, 40));
+    // Release the remaining nodes; production code can use RAII ownership.
+    while (head) {
+        Node* next = head->next;
+        delete head;
+        head = next;
+    }
     return 0;
 }

@@ -1,209 +1,129 @@
+#include <cstddef>
+#include <utility>
+#include "../socket_utils.hpp"
+#include <algorithm>
 #include <iostream>
+#include <map>
+#include <string>
 #include <vector>
-#include <cstring>      // For memset
-#include <unistd.h>     // For close()
-#include <fcntl.h>      // For fcntl()
-#include <arpa/inet.h>  // For inet_pton
-#include <sys/socket.h>
-#include <sys/select.h> // For select()
-#include <poll.h>       // For poll()
-using namespace std;
+#include <sys/select.h>
 
-/*
-================================================================================
-WHY DO WE NEED THIS TOPIC?
---------------------------------------------------------------------------------
-O When handling many clients using one thread, blocking on one socket is a waste.
-O `select()` and `poll()` let us:
-   - Wait for multiple sockets to become "ready"
-   - Avoid busy waiting
-   - Efficiently manage I/O in scalable servers
-
-This file:
-O Creates a simple server using both select() and poll()
-O Shows how to monitor multiple file descriptors
-O Helps build scalable single-threaded I/O servers
-
-================================================================================
-TOPICS COVERED:
-1. select() — older, portable, limited (1024 sockets)
-2. poll() — better design, scalable (no fixed FD_SET size)
-================================================================================
-*/
-
-// =============================================================================
-// HELPERS
-// =============================================================================
+// Both implementations multiplex readiness for multiple clients in one thread.
+// Each client has at most one 1024-byte pending echo. Stop reading while there
+// is pending output; this bounds memory and handles backpressure/partial sends.
+using lesson_net::Socket;
 constexpr int PORT = 9092;
-constexpr int BUFFER_SIZE = 1024;
-constexpr int MAX_CLIENTS = 10;
+constexpr std::size_t MAX_CLIENTS = 32;
 
-// Set a socket to non-blocking
-bool set_nonblocking(int sockfd) {
-    int flags = fcntl(sockfd, F_GETFL, 0);
-    if (flags < 0) return false;
-    return fcntl(sockfd, F_SETFL, flags | O_NONBLOCK) >= 0;
-}
+struct Client {
+    Socket socket;
+    std::string pending;
+};
 
-// =============================================================================
-// SERVER USING select()
-// =============================================================================
-void server_using_select() {
-    cout << "[select] Starting server...\n";
-    int server_fd = socket(AF_INET, SOCK_STREAM, 0);
-    if (server_fd < 0) { perror("socket"); return; }
+using Clients = std::map<int, Client>;
 
-    sockaddr_in addr{};
-    addr.sin_family = AF_INET;
-    addr.sin_port = htons(PORT);
-    addr.sin_addr.s_addr = INADDR_ANY;
-
-    bind(server_fd, (sockaddr*)&addr, sizeof(addr));
-    listen(server_fd, 5);
-    set_nonblocking(server_fd);
-
-    fd_set master_set, read_set;
-    FD_ZERO(&master_set);
-    FD_SET(server_fd, &master_set);
-    int max_fd = server_fd;
-
-    while (true) {
-        read_set = master_set; // Copy
-        if (select(max_fd + 1, &read_set, nullptr, nullptr, nullptr) < 0) {
-            perror("select");
-            break;
-        }
-
-        for (int fd = 0; fd <= max_fd; ++fd) {
-            if (!FD_ISSET(fd, &read_set)) continue;
-
-            if (fd == server_fd) {
-                // New connection
-                int client_fd = accept(server_fd, nullptr, nullptr);
-                if (client_fd > 0) {
-                    set_nonblocking(client_fd);
-                    FD_SET(client_fd, &master_set);
-                    max_fd = max(max_fd, client_fd);
-                    cout << "[select] Client connected: FD " << client_fd << "\n";
-                }
-            } else {
-                // Existing client
-                char buf[BUFFER_SIZE]{};
-                int bytes = recv(fd, buf, BUFFER_SIZE, 0);
-                if (bytes <= 0) {
-                    cout << "[select] Client disconnected: FD " << fd << "\n";
-                    FD_CLR(fd, &master_set);
-                    close(fd);
-                } else {
-                    cout << "[select] Echoing: " << buf << "\n";
-                    send(fd, buf, bytes, 0);
-                }
-            }
-        }
+bool process(Client& client, bool readable, bool writable) {
+    const int fd = client.socket.get();
+    if (writable && !client.pending.empty()) {
+        auto n = ::send(fd, client.pending.data(), client.pending.size(), MSG_NOSIGNAL);
+        if (n > 0) client.pending.erase(0, static_cast<std::size_t>(n));
+        else if (n == 0 || (errno != EINTR && errno != EAGAIN && errno != EWOULDBLOCK))
+            return false;
     }
-
-    close(server_fd);
-}
-
-// =============================================================================
-// SERVER USING poll()
-// =============================================================================
-void server_using_poll() {
-    cout << "[poll] Starting server...\n";
-    int server_fd = socket(AF_INET, SOCK_STREAM, 0);
-    if (server_fd < 0) { perror("socket"); return; }
-
-    sockaddr_in addr{};
-    addr.sin_family = AF_INET;
-    addr.sin_port = htons(PORT);
-    addr.sin_addr.s_addr = INADDR_ANY;
-
-    bind(server_fd, (sockaddr*)&addr, sizeof(addr));
-    listen(server_fd, 5);
-    set_nonblocking(server_fd);
-
-    vector<pollfd> poll_fds;
-    poll_fds.push_back({server_fd, POLLIN, 0});
-
-    while (true) {
-        int ready = poll(poll_fds.data(), poll_fds.size(), -1);
-        if (ready < 0) {
-            perror("poll");
-            break;
-        }
-
-        for (size_t i = 0; i < poll_fds.size(); ++i) {
-            if (!(poll_fds[i].revents & POLLIN)) continue;
-
-            if (poll_fds[i].fd == server_fd) {
-                // New connection
-                int client_fd = accept(server_fd, nullptr, nullptr);
-                if (client_fd > 0) {
-                    set_nonblocking(client_fd);
-                    poll_fds.push_back({client_fd, POLLIN, 0});
-                    cout << "[poll] Client connected: FD " << client_fd << "\n";
-                }
-            } else {
-                // Existing client
-                char buf[BUFFER_SIZE]{};
-                int bytes = recv(poll_fds[i].fd, buf, BUFFER_SIZE, 0);
-                if (bytes <= 0) {
-                    cout << "[poll] Client disconnected: FD " << poll_fds[i].fd << "\n";
-                    close(poll_fds[i].fd);
-                    poll_fds.erase(poll_fds.begin() + i);
-                    --i;
-                } else {
-                    cout << "[poll] Echoing: " << buf << "\n";
-                    send(poll_fds[i].fd, buf, bytes, 0);
-                }
-            }
-        }
+    if (readable && client.pending.empty()) {
+        char buffer[1024];
+        const auto n = lesson_net::receive(fd, buffer, sizeof(buffer));
+        if (n > 0) client.pending.assign(buffer, static_cast<std::size_t>(n));
+        else if (n == 0 || (errno != EAGAIN && errno != EWOULDBLOCK)) return false;
     }
-
-    close(server_fd);
+    return true;
 }
 
-// =============================================================================
-// MAIN — Choose implementation
-// =============================================================================
+void accept_new(int listener, Clients& clients, bool use_select) {
+    const int fd = ::accept(listener, nullptr, nullptr);
+    if (fd < 0) {
+        if (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK) return;
+        lesson_net::fail("accept");
+    }
+    Socket socket{fd};
+    // FD_SET is undefined for a descriptor at or above FD_SETSIZE.
+    if (clients.size() >= MAX_CLIENTS || (use_select && fd >= FD_SETSIZE)) return;
+    lesson_net::set_nonblocking(fd);
+    clients.emplace(fd, Client{std::move(socket), {}});
+}
+
+void server_using_select(int listener) {
+    if (listener >= FD_SETSIZE) throw std::runtime_error("listener exceeds FD_SETSIZE");
+    Clients clients;
+    while (true) {
+        fd_set reads, writes;
+        FD_ZERO(&reads);
+        FD_ZERO(&writes);
+        FD_SET(listener, &reads);
+        int maximum = listener;
+        for (const auto& [fd, client] : clients) {
+            if (client.pending.empty()) FD_SET(fd, &reads);
+            else FD_SET(fd, &writes);
+            maximum = std::max(maximum, fd);
+        }
+        // select modifies the fd_sets, so rebuild them on each iteration.
+        if (::select(maximum + 1, &reads, &writes, nullptr, nullptr) < 0) {
+            if (errno == EINTR) continue;
+            lesson_net::fail("select");
+        }
+        for (auto it = clients.begin(); it != clients.end();) {
+            if (!process(it->second, FD_ISSET(it->first, &reads), FD_ISSET(it->first, &writes)))
+                it = clients.erase(it);
+            else ++it;
+        }
+        if (FD_ISSET(listener, &reads)) accept_new(listener, clients, true);
+    }
+}
+
+void server_using_poll(int listener) {
+    Clients clients;
+    while (true) {
+        // poll uses an array of descriptors, not fd_set / maximum fd.
+        std::vector<pollfd> ready{{listener, POLLIN, 0}};
+        for (const auto& [fd, client] : clients)
+            ready.push_back({fd, static_cast<short>(client.pending.empty() ? POLLIN : POLLOUT), 0});
+        if (::poll(ready.data(), ready.size(), -1) < 0) {
+            if (errno == EINTR) continue;
+            lesson_net::fail("poll");
+        }
+        if (ready[0].revents & (POLLERR | POLLHUP | POLLNVAL))
+            throw std::runtime_error("listener error");
+        for (std::size_t i = 1; i < ready.size(); ++i) {
+            auto [fd, events, revents] = ready[i];
+            (void)events;
+            auto& client = clients.at(fd);
+            if ((revents & (POLLERR | POLLNVAL)) ||
+                !process(client, revents & (POLLIN | POLLHUP),
+                         revents & (POLLOUT | POLLHUP)))
+                clients.erase(fd);
+        }
+        if (ready[0].revents & POLLIN) accept_new(listener, clients, false);
+    }
+}
+
 int main(int argc, char* argv[]) {
-    if (argc == 2) {
-        if (string(argv[1]) == "select") {
-            server_using_select();
-        } else if (string(argv[1]) == "poll") {
-            server_using_poll();
-        } else {
-            cout << "Invalid option\n";
+    try {
+        if (argc != 2 || (std::string(argv[1]) != "select" && std::string(argv[1]) != "poll")) {
+            std::cout << "Usage: " << argv[0] << " select | poll\n";
+            return 0;
         }
-    } else {
-        cout << "Usage: ./app select | poll\n";
+        auto listener = lesson_net::tcp_listener(PORT);
+        lesson_net::set_nonblocking(listener.get());
+        std::cout << argv[1] << " server on 127.0.0.1:" << PORT << std::endl;
+        if (std::string(argv[1]) == "select") server_using_select(listener.get());
+        else server_using_poll(listener.get());
+    } catch (const std::exception& e) {
+        std::cerr << e.what() << '\n';
+        return 1;
     }
-
-    return 0;
 }
 
-/*
-================================================================================
-VERSION NOTES
-================================================================================
-select():
-- POSIX standard, supported everywhere
-- Limited to FD_SETSIZE (typically 1024)
-
-poll():
-- Scalable, no FD limit
-- Preferred for new apps when available
-
-C++:
-- These are C APIs, usable in C++11–C++20
-- C++ has no standard I/O multiplexing library yet
-
-================================================================================
-BEST PRACTICES
-================================================================================
-- Use `select()` for small-scale or portable code
-- Use `poll()` or `epoll()` for high-performance scalable servers
-- Always use non-blocking sockets with select/poll
-- Always check return values
-- Don’t forget to remove disconnected FDs from the set/vector
-*/
+// select has an FD_SETSIZE limit; poll avoids that limit but still scans the
+// descriptor array. Both remain limited by OS resources; epoll is Linux-specific.
+// These local demos run until stopped; production servers need idle timeouts,
+// graceful shutdown, authentication and additional operational limits.

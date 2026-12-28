@@ -1,3 +1,4 @@
+#include <utility>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -45,7 +46,7 @@ class User {
     ChatMediator& mediator;
 
 public:
-    User(string name, ChatMediator& med) : name(move(name)), mediator(med) {}
+    User(string name, ChatMediator& med) : name(std::move(name)), mediator(med) {}
 
     void send(const string& message) const;
     void receive(const string& message) const {

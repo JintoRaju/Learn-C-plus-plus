@@ -1,3 +1,4 @@
+#include <utility>
 #include <iostream>
 #include <string>
 #include <memory>
@@ -94,7 +95,7 @@ class RemoteControl {
 public:
     void pressButton(unique_ptr<Command> cmd) {
         cmd->execute();
-        history.push_back(move(cmd)); // store command if needed for undo/log
+        history.push_back(std::move(cmd)); // store command if needed for undo/log
     }
 };
 

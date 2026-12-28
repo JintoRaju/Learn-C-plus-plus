@@ -1,154 +1,62 @@
+#include <cstddef>
+#include "../socket_utils.hpp"
 #include <iostream>
-#include <cstring>      // For memset
-#include <unistd.h>     // For close()
-#include <arpa/inet.h>  // For inet_pton, htons
-#include <sys/socket.h> // For socket APIs
-using namespace std;
+#include <string>
 
-/*
-WHY DO WE NEED THIS TOPIC?
---------------------------------------------------------------------------------
-UDP (User Datagram Protocol) is useful when:
- Speed is more important than reliability
- You need connectionless communication
- You’re building DNS, VoIP, real-time games, sensor networks, etc.
-
-This program:
- Builds a simple echo server and client using UDP
- Demonstrates POSIX socket functions: socket(), bind(), sendto(), recvfrom()
- Explains how data is transmitted without a connection
-
-================================================================================
-TOPICS COVERED:
-1. UDP server that listens for incoming messages and echoes them back
-2. UDP client that sends a message and prints the echoed reply
-================================================================================
-*/
-
-// =============================================================================
-// CONFIGURATION
-// =============================================================================
+// UDP is datagram-oriented, connectionless, and may lose, duplicate or reorder
+// packets. Each recvfrom() receives one datagram, not a stream of bytes.
 constexpr int PORT = 8080;
-constexpr int BUFFER_SIZE = 1024;
-constexpr const char* LOCALHOST = "127.0.0.1";
+constexpr std::size_t BUFFER_SIZE = 1024;
 
-// =============================================================================
-// UDP SERVER
-// =============================================================================
 void udp_server() {
-    int sockfd = socket(AF_INET, SOCK_DGRAM, 0); // UDP socket
-    if (sockfd < 0) {
-        perror("socket() failed");
-        return;
-    }
-
-    sockaddr_in server_addr{};
-    server_addr.sin_family = AF_INET;
-    server_addr.sin_port = htons(PORT);               // Host to network byte order
-    server_addr.sin_addr.s_addr = INADDR_ANY;         // Listen on all interfaces
-
-    if (bind(sockfd, (sockaddr*)&server_addr, sizeof(server_addr)) < 0) {
-        perror("bind() failed");
-        close(sockfd);
-        return;
-    }
-
-    cout << "[UDP Server] Listening on port " << PORT << "...\n";
-
+    auto socket = lesson_net::open_socket(AF_INET, SOCK_DGRAM);
+    const auto addr = lesson_net::loopback(PORT);
+    if (::bind(socket.get(), reinterpret_cast<const sockaddr*>(&addr), sizeof(addr)) < 0)
+        lesson_net::fail("bind");
+    std::cout << "UDP server on 127.0.0.1:" << PORT << std::endl;
     char buffer[BUFFER_SIZE];
-    sockaddr_in client_addr{};
-    socklen_t client_len = sizeof(client_addr);
-
     while (true) {
-        memset(buffer, 0, BUFFER_SIZE);
-        ssize_t recv_len = recvfrom(sockfd, buffer, BUFFER_SIZE, 0,
-                                    (sockaddr*)&client_addr, &client_len);
-
-        if (recv_len < 0) {
-            perror("recvfrom() failed");
-            continue;
-        }
-
-        cout << "[Server] Received: " << buffer << "\n";
-
-        // Echo back
-        sendto(sockfd, buffer, recv_len, 0,
-               (sockaddr*)&client_addr, client_len);
+        sockaddr_in peer{};
+        socklen_t len = sizeof(peer);
+        // On Linux MSG_TRUNC reports the original datagram length. Drop oversized
+        // packets instead of treating partial data as a complete message.
+        const auto n = ::recvfrom(socket.get(), buffer, sizeof(buffer), MSG_TRUNC,
+                                  reinterpret_cast<sockaddr*>(&peer), &len);
+        if (n < 0 && errno == EINTR) continue;
+        if (n < 0) lesson_net::fail("recvfrom");
+        if (static_cast<std::size_t>(n) > sizeof(buffer)) continue;
+        const auto sent = ::sendto(socket.get(), buffer, static_cast<std::size_t>(n), 0,
+                                   reinterpret_cast<const sockaddr*>(&peer), len);
+        if (sent != n) std::cerr << "UDP echo failed\n";
     }
-
-    close(sockfd); // Never reached in this infinite loop
 }
 
-// =============================================================================
-// UDP CLIENT
-// =============================================================================
-void udp_client(const string& message) {
-    int sockfd = socket(AF_INET, SOCK_DGRAM, 0);
-    if (sockfd < 0) {
-        perror("socket() failed");
-        return;
-    }
-
-    sockaddr_in server_addr{};
-    server_addr.sin_family = AF_INET;
-    server_addr.sin_port = htons(PORT);
-    inet_pton(AF_INET, LOCALHOST, &server_addr.sin_addr);
-
-    // Send message to server
-    sendto(sockfd, message.c_str(), message.length(), 0,
-           (sockaddr*)&server_addr, sizeof(server_addr));
-
-    // Receive echoed message
+void udp_client(const std::string& msg) {
+    if (msg.size() > BUFFER_SIZE) throw std::invalid_argument("maximum datagram size: 1024 bytes");
+    auto socket = lesson_net::open_socket(AF_INET, SOCK_DGRAM);
+    lesson_net::set_timeouts(socket.get());
+    const auto addr = lesson_net::loopback(PORT);
+    // UDP connect chooses the permitted remote peer; it does not perform a TCP
+    // handshake or make delivery reliable.
+    if (::connect(socket.get(), reinterpret_cast<const sockaddr*>(&addr), sizeof(addr)) < 0)
+        lesson_net::fail("connect");
+    const auto sent = ::send(socket.get(), msg.data(), msg.size(), 0);
+    if (sent < 0) lesson_net::fail("send");
+    if (static_cast<std::size_t>(sent) != msg.size()) throw std::runtime_error("short datagram");
     char buffer[BUFFER_SIZE];
-    socklen_t addr_len = sizeof(server_addr);
-    ssize_t recv_len = recvfrom(sockfd, buffer, BUFFER_SIZE, 0,
-                                (sockaddr*)&server_addr, &addr_len);
-
-    if (recv_len > 0) {
-        buffer[recv_len] = '\0'; // Null-terminate
-        cout << "[Client] Received from server: " << buffer << "\n";
-    } else {
-        perror("recvfrom() failed");
-    }
-
-    close(sockfd);
+    const auto n = ::recv(socket.get(), buffer, sizeof(buffer), MSG_TRUNC);
+    if (n < 0) lesson_net::fail("recv");
+    if (static_cast<std::size_t>(n) > sizeof(buffer)) throw std::runtime_error("truncated datagram");
+    std::cout << "Echo: " << std::string_view(buffer, static_cast<std::size_t>(n)) << '\n';
 }
 
-// =============================================================================
-// MAIN — Choose client or server
-// =============================================================================
 int main(int argc, char* argv[]) {
-    if (argc >= 2 && string(argv[1]) == "server") {
-        udp_server();
-    } else if (argc == 3 && string(argv[1]) == "client") {
-        udp_client(argv[2]); // argv[2] = message
-    } else {
-        cout << "Usage:\n";
-        cout << "  " << argv[0] << " server\n";
-        cout << "  " << argv[0] << " client <message>\n";
+    try {
+        if (argc == 2 && std::string(argv[1]) == "server") udp_server();
+        else if (argc == 3 && std::string(argv[1]) == "client") udp_client(argv[2]);
+        else std::cout << "Usage: " << argv[0] << " server | client <message>\n";
+    } catch (const std::exception& e) {
+        std::cerr << e.what() << '\n';
+        return 1;
     }
-
-    return 0;
 }
-
-/*
-================================================================================
-VERSION NOTES
-================================================================================
-POSIX Sockets:
-- APIs used: socket(), bind(), sendto(), recvfrom(), close()
-
-C++ Standards:
-- This code is portable C++03–C++20 (no stdlib changes here)
-- No STL sockets — only POSIX
-
-================================================================================
-BEST PRACTICES
-================================================================================
-- Use UDP for small, fast, stateless communication
-- Always check return values of sendto/recvfrom
-- Be ready to handle packet loss or duplication in UDP (not handled here)
-- Always zero out sockaddr_in before using
-- Use `inet_pton` instead of `inet_addr` for IPv4/IPv6 support
-- Use larger buffer size for bigger payloads (check MTU)
-*/

@@ -1,3 +1,4 @@
+#include <utility>
 #include <iostream>
 #include <thread>
 #include <future>
@@ -60,7 +61,7 @@ int square(int x) { return x * x; }
 void demo_packaged_task() {
     packaged_task<int(int)> task(square);
     future<int> result = task.get_future();
-    thread t(move(task), 6);  // run in new thread
+    thread t(std::move(task), 6);  // run in new thread
     t.join();
     cout << "[packaged_task] Result = " << result.get() << "\n";
 }
@@ -76,7 +77,7 @@ void set_promise_value(promise<string> p) {
 void demo_promise() {
     promise<string> p;
     future<string> f = p.get_future();
-    thread t(set_promise_value, move(p));
+    thread t(set_promise_value, std::move(p));
     cout << "[promise] Value = " << f.get() << "\n";
     t.join();
 }
@@ -122,7 +123,7 @@ int faulty() {
 void demo_exception_in_future() {
     future<int> f = async(faulty);
     try {
-        int val = f.get();  // will throw stored exception
+        (void)f.get();  // will throw stored exception
     } catch (const exception& e) {
         cout << "[exception] Caught: " << e.what() << "\n";
     }

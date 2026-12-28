@@ -57,7 +57,7 @@ int main() {
     // Motivation: When capturing movable-only types (e.g., unique_ptr), normal capture fails
     auto ptr = make_unique<int>(99);
 
-    auto move_capture = [p = move(ptr)]() {
+    auto move_capture = [p = std::move(ptr)]() {
         cout << "Captured unique_ptr by move: *p = " << *p << "\n";
     };
     move_capture();
@@ -184,7 +184,7 @@ VERSION NOTES
 
 ✅ C++14:
 - Generic lambdas (auto parameters)
-- Init-capture syntax (move-capture by `[x = move(...)`])
+- Init-capture syntax (move-capture by `[x = std::move(...)`])
 
 ✅ C++17:
 - constexpr lambdas (minor enhancement)
@@ -217,7 +217,7 @@ CHEAT SHEET: FUNCTION-LEVEL MODERN C++
 | Capture by ref       | `[&x]`                                            |
 | Capture all value    | `[=]`                                             |
 | Capture all ref      | `[&]`                                             |
-| Move capture (C++14) | `[p = move(ptr)]`                                 |
+| Move capture (C++14) | `[p = std::move(ptr)]`                                 |
 | Generic lambda       | `[](auto x){ return x + 1; }`                     |
 | Mutable              | `[]() mutable { val++; }`                         |
 | std::function        | `std::function<int(int)>`                         |

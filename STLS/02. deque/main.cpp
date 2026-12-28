@@ -1,3 +1,4 @@
+#include <cstddef>
 #include <iostream>
 #include <deque>
 using namespace std;
@@ -99,7 +100,7 @@ C++11:
     deque<int> d = {1,2,3};
 
 - Move semantics:
-    deque<string> d = move(oldDeque);
+    deque<string> d = std::move(oldDeque);
 
 - Range-based for loop support
 

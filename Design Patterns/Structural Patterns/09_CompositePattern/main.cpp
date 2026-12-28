@@ -1,3 +1,4 @@
+#include <utility>
 #include <iostream>
 #include <vector>
 #include <memory>
@@ -68,7 +69,7 @@ private:
 
 public:
     void add(unique_ptr<Graphic> g) {
-        children.push_back(move(g));
+        children.push_back(std::move(g));
     }
 
     void draw() const override {
@@ -111,7 +112,7 @@ int main() {
     subGroup->add(make_unique<Circle>());
     subGroup->add(make_unique<Circle>());
 
-    root->add(move(subGroup));
+    root->add(std::move(subGroup));
 
     root->draw();
 

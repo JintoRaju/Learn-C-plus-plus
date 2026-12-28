@@ -1,3 +1,4 @@
+#include <cstddef>
 #include <iostream>
 #include <vector>
 using namespace std;
@@ -31,7 +32,8 @@ TOPICS COVERED
 //------------------------------------------------------------------------------
 void printFirstElement(const vector<int>& arr) {
     // No matter the size of array, it accesses just one element
-    cout << "[O(1)] First element is: " << arr[0] << endl;
+    if (arr.empty()) { cout << "[O(1)] Empty array\n"; return; }
+    cout << "[O(1)] First element is: " << arr.front() << endl;
 }
 
 //------------------------------------------------------------------------------
@@ -50,8 +52,8 @@ void printAllElements(const vector<int>& arr) {
 //------------------------------------------------------------------------------
 void printAllPairs(const vector<int>& arr) {
     cout << "[O(n^2)] All pairs:\n";
-    for (int i = 0; i < arr.size(); ++i) {
-        for (int j = 0; j < arr.size(); ++j) {
+    for (std::size_t i = 0; i < arr.size(); ++i) {
+        for (std::size_t j = 0; j < arr.size(); ++j) {
             cout << "(" << arr[i] << "," << arr[j] << ") ";
         }
         cout << endl;

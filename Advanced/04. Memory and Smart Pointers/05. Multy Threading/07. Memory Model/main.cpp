@@ -1,3 +1,4 @@
+#include <cassert>
 #include <iostream>
 #include <atomic>
 #include <thread>
@@ -35,7 +36,7 @@ WHAT'S COVERED:
 // 1. SEQUENTIAL CONSISTENCY (DEFAULT - memory_order_seq_cst)
 // =============================================================================
 // memory_order_seq_cst (default) provides a total global order.
-// Every thread sees all operations in the same order.
+// All sequentially consistent operations participate in one total order.
 
 atomic<int> x{0}, y{0};
 
@@ -46,8 +47,7 @@ void write_x_then_y() {
 
 void read_y_then_x() {
     while (y.load() != 1);          // wait until y is written
-    if (x.load() == 0)              // is it possible to see y=1 and x=0?
-        cout << "[SC] Reordering detected!\n";
+    assert(x.load() == 1); // seeing y == 1 guarantees x == 1 here
 }
 
 // Explanation: With memory_order_seq_cst, reordering should not happen.
@@ -56,7 +56,7 @@ void read_y_then_x() {
 // =============================================================================
 // 2. RELAXED MEMORY ORDERING (memory_order_relaxed)
 // =============================================================================
-// Fastest but provides no synchronization guarantees.
+// Provides atomicity and per-object modification order, but no cross-object synchronization.
 // Useful when we don't care about ordering — just atomicity.
 
 atomic<int> rx{0}, ry{0};
@@ -91,11 +91,12 @@ void release_writer() {
 
 void acquire_reader() {
     while (!flag.load(memory_order_acquire));     // wait until visible
+    assert(shared_data == 42);
     cout << "[Acquire/Release] Shared data = " << shared_data << "\n";
 }
 
 // Explanation: acquire ensures that `shared_data = 42` is visible once
-// flag == true. This is a classic lock-free sync pattern.
+// flag == true. This is a publication pattern; lock-freedom is not guaranteed.
 
 // =============================================================================
 // MAIN DEMO
@@ -131,7 +132,7 @@ C++11:
 - Introduced std::atomic<T>
 - memory_order enum:
   • memory_order_relaxed
-  • memory_order_consume (deprecated)
+  • memory_order_consume (deprecated in C++26)
   • memory_order_acquire
   • memory_order_release
   • memory_order_acq_rel

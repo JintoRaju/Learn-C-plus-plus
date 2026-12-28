@@ -1,3 +1,4 @@
+#include <cassert>
 #include <iostream>
 #include <thread>
 #include <mutex>
@@ -26,20 +27,14 @@ This file explains:
 // A data race occurs when multiple threads read/write shared data
 // without synchronization. This leads to undefined behavior.
 
-int unsafe_counter = 0; // shared global variable (NOT thread-safe)
-
-void race_increment() {
-    for (int i = 0; i < 10000; ++i)
-        ++unsafe_counter; // data race: multiple writers
-}
-
+// Do not execute this anti-pattern: concurrent ++unsafe_counter on a plain int
+// is a data race, so there is no guaranteed result (not just lost updates).
+// int unsafe_counter = 0;
+// thread t1([] { ++unsafe_counter; });
+// thread t2([] { ++unsafe_counter; });
+// t1.join(); t2.join();
 void show_data_race() {
-    unsafe_counter = 0;
-    thread t1(race_increment);
-    thread t2(race_increment);
-    t1.join();
-    t2.join();
-    cout << "[Race] Final value (expected 20000): " << unsafe_counter << "\n";
+    cout << "[Unsafe example] Not executed: concurrent writes to a plain int are undefined behavior.\n";
 }
 
 // =====================================================================
@@ -61,6 +56,7 @@ void show_mutex_solution() {
     thread t2(safe_increment);
     t1.join();
     t2.join();
+    assert(safe_counter == 20000);
     cout << "[Safe] Final value: " << safe_counter << "\n";
 }
 
@@ -97,6 +93,7 @@ void show_unique_lock() {
     thread t2(flexible_locking);
     t1.join();
     t2.join();
+    assert(flex_counter == 20000);
     cout << "[UniqueLock] Final value: " << flex_counter << "\n";
 }
 
@@ -112,7 +109,7 @@ mutex mutex1, mutex2;
 
 void access_both_resources() {
     for (int i = 0; i < 1000; ++i) {
-        scoped_lock lock(mutex1, mutex2); // locks both atomically
+        scoped_lock lock(mutex1, mutex2); // uses a deadlock-avoidance algorithm to acquire both
         ++shared_resource_1;
         ++shared_resource_2;
     }
@@ -126,6 +123,7 @@ void show_scoped_lock() {
     thread t2(access_both_resources);
     t1.join();
     t2.join();
+    assert(shared_resource_1 == 2000 && shared_resource_2 == 2000);
     cout << "[scoped_lock] Resource 1: " << shared_resource_1 << ", Resource 2: " << shared_resource_2 << "\n";
 }
 
@@ -164,7 +162,7 @@ BEST PRACTICES
     • defer lock
     • unlock and re-lock
     • pass lock to condition_variable
-- Use scoped_lock when locking multiple mutexes (safe and deadlock-free)
+- Use scoped_lock when locking multiple mutexes (avoids deadlock while acquiring these locks)
 - Keep critical sections short
-- Use atomic<T> when simple lock-free counters are sufficient
+- Use atomic<T> when simple atomic counters are sufficient
 */

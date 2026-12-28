@@ -90,8 +90,8 @@ int main() {
     // Uniform initialization avoids narrowing conversions
     // For example:
     // int x{3.14};   // Error: narrowing conversion from double to int
-    // But this is allowed:
-    int x3 = 3.14;      // Allowed: x3 will be 3, but this might be dangerous
+    // An explicit cast documents the intended truncation:
+    int x3 = static_cast<int>(3.14);      // x3 will be 3; range must be representable
     cout << "x3 = " << x3 << endl;
 
     // ------------------ INITIALIZING STRUCTS AND CLASSES ------------------
@@ -136,6 +136,9 @@ int main() {
     int arr1[] = {10, 20, 30};      // old style array
     int arr2[3] {40, 50, 60};       // uniform initialization
 
+    cout << "Array arr1: ";
+    for (int val : arr1) cout << val << " ";
+    cout << endl;
     cout << "Array arr2: ";
     for (int val : arr2) {
         cout << val << " ";

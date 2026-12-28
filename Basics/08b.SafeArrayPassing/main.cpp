@@ -17,7 +17,7 @@ using namespace std;
 
 // Function taking array as a parameter (decays to pointer)
 void size_demo_decay(int arr[]) {
-    std::cout << "[Inside function] sizeof(arr) = " << sizeof(arr) << " bytes (pointer size)" << endl;
+    std::cout << "[Inside function] sizeof(arr) = " << sizeof(decltype(arr)) << " bytes (pointer size; parameter decays to int*)" << endl;
 }
 
 // Function taking reference to array (no decay)

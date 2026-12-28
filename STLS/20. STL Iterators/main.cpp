@@ -21,7 +21,7 @@ using namespace std;
 
 // Helper function to print iterator category
 template <typename Iter>
-void print_category(const Iter& it) {
+void print_category(const Iter&) {
     using Cat = typename iterator_traits<Iter>::iterator_category;
 
     cout << "Iterator category: ";

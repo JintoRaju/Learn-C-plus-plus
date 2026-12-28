@@ -1,3 +1,5 @@
+#include <iterator>
+#include <utility>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -50,7 +52,7 @@ protected:
 
 public:
     void setNext(unique_ptr<Handler> n) {
-        next = move(n);
+        next = std::move(n);
     }
 
     virtual void handle(const Request& req) {
@@ -129,8 +131,8 @@ int main() {
     auto advanced = make_unique<AdvancedSupport>();
     auto admin = make_unique<AdminSupport>();
 
-    advanced->setNext(move(admin));
-    basic->setNext(move(advanced));
+    advanced->setNext(std::move(admin));
+    basic->setNext(std::move(advanced));
 
     // Send various requests
     basic->handle({ "Password reset", 1 });

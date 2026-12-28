@@ -75,7 +75,7 @@ void ranges_foreach_loop() {
     string text = "Hello World";
 
     auto uppercase = text 
-                   | views::transform([](char c) { return toupper(c); });
+                   | views::transform([](char c) { return static_cast<char>(std::toupper(static_cast<unsigned char>(c))); });
 
     for (char ch : uppercase) cout << ch;
     cout << endl;

@@ -1,3 +1,4 @@
+#include <utility>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -13,11 +14,11 @@ using namespace std;
 // Solution:
 // C++11 introduced **move semantics** to avoid unnecessary copies.
 // - Instead of copying data, we can *move* ownership of resources
-// - It's fast: only pointers or internal data are transferred, no duplication
+// - It can be fast, but the type and operation determine its cost
 //
 // Tools:
 // - `&&` rvalue reference: represents a temporary object that can be moved from
-// - `std::move()`: tells compiler it's safe to move
+// - `std::move()`: casts to an rvalue category; does not move on its own
 //
 
 class Data {
@@ -26,7 +27,7 @@ public:
     vector<int> values;
 
     // Constructor
-    Data(string n, vector<int> v) : name(move(n)), values(move(v)) {
+    Data(string n, vector<int> v) : name(std::move(n)), values(std::move(v)) {
         cout << "Constructor\n";
     }
 
@@ -36,7 +37,7 @@ public:
     }
 
     // Move Constructor (C++11)
-    Data(Data&& other) noexcept : name(move(other.name)), values(move(other.values)) {
+    Data(Data&& other) noexcept : name(std::move(other.name)), values(std::move(other.values)) {
         cout << "Move Constructor\n";
     }
 
@@ -50,8 +51,8 @@ public:
 
     // Move Assignment (C++11)
     Data& operator=(Data&& other) noexcept {
-        name = move(other.name);
-        values = move(other.values);
+        name = std::move(other.name);
+        values = std::move(other.values);
         cout << "Move Assignment\n";
         return *this;
     }
@@ -71,9 +72,9 @@ int main() {
     Data d2 = d1;              // calls copy constructor
 
     // ----------- Move construction (C++11) -----------
-    Data d3 = move(d1);        // calls move constructor
+    Data d3 = std::move(d1);        // calls move constructor
 
-    // d1 is now in a valid but unspecified state (safe to destroy, not to use)
+    // d1 is now in a valid but unspecified state (safe to destroy, assign to, or use where no precondition is violated)
 
     // ----------- Copy assignment -----------
     Data d4("four", {4, 5, 6});
@@ -81,7 +82,7 @@ int main() {
 
     // ----------- Move assignment -----------
     Data d5("temp", {99});
-    d5 = move(d4);             // calls move assignment
+    d5 = std::move(d4);             // calls move assignment
 
     // ----------- Printing final states -----------
     d2.print();
@@ -106,7 +107,7 @@ C++11:
 - Added:
     - Move constructor: `T(T&&)`
     - Move assignment operator: `T& operator=(T&&)`
-- `std::move(expr)` marks an object as rvalue so it can be moved from
+- `std::move(expr)` casts an expression to an xvalue so it can be moved from
 
 C++14:
 - Move semantics more widely adopted, used with `auto` and return value optimization (RVO)
