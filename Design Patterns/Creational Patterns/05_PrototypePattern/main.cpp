@@ -52,7 +52,7 @@ class Resume : public Document {
     string education;
 
 public:
-    Resume(string n, string edu) : name(move(n)), education(move(edu)) {}
+    Resume(string n, string edu) : name(std::move(n)), education(std::move(edu)) {}
 
     unique_ptr<Document> clone() const override {
         return make_unique<Resume>(*this);  // shallow copy is fine here
@@ -68,7 +68,7 @@ class Report : public Document {
     string content;
 
 public:
-    Report(string t, string c) : title(move(t)), content(move(c)) {}
+    Report(string t, string c) : title(std::move(t)), content(std::move(c)) {}
 
     unique_ptr<Document> clone() const override {
         return make_unique<Report>(*this); // copy constructor

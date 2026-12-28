@@ -52,7 +52,7 @@ void unique_ptr_demo() {
     // unique_ptr ensures that only one owner exists
     // unique_ptr<Logger> uptr2 = uptr1; // ERROR: copy not allowed
 
-    unique_ptr<Logger> uptr2 = move(uptr1); // ownership transferred
+    unique_ptr<Logger> uptr2 = std::move(uptr1); // ownership transferred
 
     if (!uptr1) cout << "uptr1 is now null after move\n";
 

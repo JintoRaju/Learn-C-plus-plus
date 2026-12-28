@@ -72,13 +72,13 @@ void forward_all() {
 template<typename T, typename... Rest>
 void forward_all(T&& arg, Rest&&... rest) {
     cout << "[forward_all] Got: " << arg << "\n";
-    forward_all(forward<Rest>(rest)...);
+    forward_all(std::forward<Rest>(rest)...);
 }
 
 template<typename... Args>
 void call_me(Args&&... args) {
     cout << "[call_me] Forwarding to target...\n";
-    forward_all(forward<Args>(args)...); // Perfectly forward args
+    forward_all(std::forward<Args>(args)...); // Perfectly forward args
 }
 
 /*

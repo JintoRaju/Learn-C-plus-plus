@@ -56,7 +56,7 @@ private:
     }
 
 public:
-    RealDocument(string name) : filename(move(name)) {
+    RealDocument(string name) : filename(std::move(name)) {
         loadFromDisk();  // costly operation at creation
     }
 
@@ -74,7 +74,7 @@ private:
     mutable unique_ptr<RealDocument> realDoc;
 
 public:
-    DocumentProxy(string name) : filename(move(name)), realDoc(nullptr) {}
+    DocumentProxy(string name) : filename(std::move(name)), realDoc(nullptr) {}
 
     void display() const override {
         if (!realDoc) {

@@ -56,10 +56,10 @@ class Context {
     unique_ptr<State> currentState;
 
 public:
-    Context(unique_ptr<State> initialState) : currentState(move(initialState)) {}
+    Context(unique_ptr<State> initialState) : currentState(std::move(initialState)) {}
 
     void setState(unique_ptr<State> newState) {
-        currentState = move(newState);
+        currentState = std::move(newState);
     }
 
     void request(); // delegates to state

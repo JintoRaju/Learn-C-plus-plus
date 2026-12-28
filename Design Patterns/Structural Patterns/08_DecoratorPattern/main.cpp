@@ -61,7 +61,7 @@ protected:
     unique_ptr<Notifier> wrappee;
 
 public:
-    NotifierDecorator(unique_ptr<Notifier> base) : wrappee(move(base)) {}
+    NotifierDecorator(unique_ptr<Notifier> base) : wrappee(std::move(base)) {}
 
     void send(const string& msg) const override {
         wrappee->send(msg);  // delegate to base
@@ -73,7 +73,7 @@ public:
 // -----------------------------------------------------------------------------
 class SMSDecorator : public NotifierDecorator {
 public:
-    SMSDecorator(unique_ptr<Notifier> base) : NotifierDecorator(move(base)) {}
+    SMSDecorator(unique_ptr<Notifier> base) : NotifierDecorator(std::move(base)) {}
 
     void send(const string& msg) const override {
         wrappee->send(msg);  // delegate to original
@@ -83,7 +83,7 @@ public:
 
 class SlackDecorator : public NotifierDecorator {
 public:
-    SlackDecorator(unique_ptr<Notifier> base) : NotifierDecorator(move(base)) {}
+    SlackDecorator(unique_ptr<Notifier> base) : NotifierDecorator(std::move(base)) {}
 
     void send(const string& msg) const override {
         wrappee->send(msg);  // delegate to original
@@ -117,10 +117,10 @@ int main() {
     unique_ptr<Notifier> notifier = make_unique<EmailNotifier>();
 
     // Decorate with SMS
-    notifier = make_unique<SMSDecorator>(move(notifier));
+    notifier = make_unique<SMSDecorator>(std::move(notifier));
 
     // Decorate with Slack
-    notifier = make_unique<SlackDecorator>(move(notifier));
+    notifier = make_unique<SlackDecorator>(std::move(notifier));
 
     notifier->send("System Alert: High CPU Usage");
 

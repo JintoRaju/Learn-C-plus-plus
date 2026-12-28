@@ -60,7 +60,7 @@ class File : public FileSystemEntity {
     size_t sizeInKB;
 
 public:
-    File(string n, size_t s) : name(move(n)), sizeInKB(s) {}
+    File(string n, size_t s) : name(std::move(n)), sizeInKB(s) {}
     void accept(FileSystemVisitor& visitor) override;
     const string& getName() const { return name; }
     size_t getSize() const { return sizeInKB; }
@@ -71,10 +71,10 @@ class Folder : public FileSystemEntity {
     vector<unique_ptr<FileSystemEntity>> contents;
 
 public:
-    Folder(string n) : name(move(n)) {}
+    Folder(string n) : name(std::move(n)) {}
 
     void add(unique_ptr<FileSystemEntity> entity) {
-        contents.push_back(move(entity));
+        contents.push_back(std::move(entity));
     }
 
     void accept(FileSystemVisitor& visitor) override;
@@ -159,7 +159,7 @@ int main() {
     subFolder->add(make_unique<File>("main.cpp", 18));
     subFolder->add(make_unique<File>("readme.md", 5));
 
-    root->add(move(subFolder));
+    root->add(std::move(subFolder));
 
     PrintVisitor printer;
     root->accept(printer);

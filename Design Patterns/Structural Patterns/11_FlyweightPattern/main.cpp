@@ -45,7 +45,7 @@ class TreeModel {
     string mesh;
 
 public:
-    TreeModel(string tex, string m) : texture(move(tex)), mesh(move(m)) {}
+    TreeModel(string tex, string m) : texture(std::move(tex)), mesh(std::move(m)) {}
 
     void draw(int x, int y) const {
         cout << "[TreeModel] Drawing at (" << x << "," << y << ") with texture: "
@@ -86,7 +86,7 @@ class Tree {
     shared_ptr<TreeModel> model;
 
 public:
-    Tree(int x_, int y_, shared_ptr<TreeModel> m) : x(x_), y(y_), model(move(m)) {}
+    Tree(int x_, int y_, shared_ptr<TreeModel> m) : x(x_), y(y_), model(std::move(m)) {}
 
     void draw() const {
         model->draw(x, y);

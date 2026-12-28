@@ -77,7 +77,7 @@ private:
 
 public:
     void setPaymentMethod(unique_ptr<PaymentStrategy> s) {
-        strategy = move(s);
+        strategy = std::move(s);
     }
 
     void checkout(int amount) const {
@@ -96,7 +96,7 @@ VERSION NOTES
 C++11:
 - Introduced smart pointers (unique_ptr)
 - override keyword for safety
-- move semantics (move(strategy))
+- move semantics (std::move(strategy))
 
 C++14:
 - make_unique (used to simplify memory allocation)

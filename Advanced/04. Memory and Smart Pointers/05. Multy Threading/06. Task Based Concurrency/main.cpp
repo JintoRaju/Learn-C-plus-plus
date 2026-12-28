@@ -61,7 +61,7 @@ int square(int x) { return x * x; }
 void demo_packaged_task() {
     packaged_task<int(int)> task(square);
     future<int> result = task.get_future();
-    thread t(move(task), 6);  // run in new thread
+    thread t(std::move(task), 6);  // run in new thread
     t.join();
     cout << "[packaged_task] Result = " << result.get() << "\n";
 }
@@ -77,7 +77,7 @@ void set_promise_value(promise<string> p) {
 void demo_promise() {
     promise<string> p;
     future<string> f = p.get_future();
-    thread t(set_promise_value, move(p));
+    thread t(set_promise_value, std::move(p));
     cout << "[promise] Value = " << f.get() << "\n";
     t.join();
 }

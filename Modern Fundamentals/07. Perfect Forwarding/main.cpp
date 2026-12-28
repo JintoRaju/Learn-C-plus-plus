@@ -68,14 +68,14 @@ void process(string&& s) {
 template<typename T>
 void wrapper(T&& arg) {
     cout << "[wrapper] Forwarding...\n";
-    process(forward<T>(arg));  // perfect forwarding
+    process(std::forward<T>(arg));  // perfect forwarding
 }
 
 // Incorrect version: forces move on everything
 template<typename T>
 void wrong_wrapper(T&& arg) {
     cout << "[wrong_wrapper] Always casts to an rvalue!\n";
-    process(move(arg));  // BAD: casts even lvalues to rvalues; a receiver may move from them
+    process(std::move(arg));  // BAD: casts even lvalues to rvalues; a receiver may move from them
 }
 
 //------------------------------------------------------------------------------
@@ -86,7 +86,7 @@ struct Person {
     Person(const string& n) : name(n) {
         cout << "[Person] Copy ctor for " << name << "\n";
     }
-    Person(string&& n) : name(move(n)) {
+    Person(string&& n) : name(std::move(n)) {
         cout << "[Person] Move ctor for " << name << "\n";
     }
 };
@@ -94,7 +94,7 @@ struct Person {
 // Factory function
 template<typename T>
 Person make_person(T&& n) {
-    return Person(forward<T>(n));
+    return Person(std::forward<T>(n));
 }
 
 //------------------------------------------------------------------------------

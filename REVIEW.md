@@ -54,3 +54,12 @@ Empty placeholders could not link as independent executables.
   because the local sandbox blocks LeakSanitizer's ptrace requirement.
 - Clang and hosted GitHub Actions were not available for local execution; the
   workflow is configured to validate GCC and Clang on Linux.
+
+### Hosted verification follow-up
+
+The initial GitHub Actions GCC job passed, including the Unix-domain socket
+integration test. The initial Clang run treated unqualified calls to
+`std::move` / `std::forward` and an implicit double-to-int conversion as errors.
+The affected calls now use explicit standard-library qualification, and the
+intentional narrowing example uses an explicit cast. These corrections keep
+strict warnings enabled for both compilers.
