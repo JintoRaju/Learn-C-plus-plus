@@ -136,6 +136,9 @@ int main() {
     int arr1[] = {10, 20, 30};      // old style array
     int arr2[3] {40, 50, 60};       // uniform initialization
 
+    cout << "Array arr1: ";
+    for (int val : arr1) cout << val << " ";
+    cout << endl;
     cout << "Array arr2: ";
     for (int val : arr2) {
         cout << val << " ";

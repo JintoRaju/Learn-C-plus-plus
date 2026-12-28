@@ -1,3 +1,4 @@
+#include <iterator>
 #include <iostream>
 #include <forward_list>
 using namespace std;
@@ -41,6 +42,8 @@ void forward_list_insertion() {
     forward_list<int> fl = {1, 2, 3, 4};
 
     auto prev = fl.before_begin(); // points before first element
+    fl.insert_after(prev, 0);
+    fl.erase_after(prev);
     auto curr = fl.begin();
     advance(curr, 2); // move to 3rd element (value = 3)
 

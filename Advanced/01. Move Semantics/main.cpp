@@ -1,3 +1,4 @@
+#include <utility>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -13,11 +14,11 @@ using namespace std;
 // Solution:
 // C++11 introduced **move semantics** to avoid unnecessary copies.
 // - Instead of copying data, we can *move* ownership of resources
-// - It's fast: only pointers or internal data are transferred, no duplication
+// - It can be fast, but the type and operation determine its cost
 //
 // Tools:
 // - `&&` rvalue reference: represents a temporary object that can be moved from
-// - `std::move()`: tells compiler it's safe to move
+// - `std::move()`: casts to an rvalue category; does not move on its own
 //
 
 class Data {
@@ -73,7 +74,7 @@ int main() {
     // ----------- Move construction (C++11) -----------
     Data d3 = move(d1);        // calls move constructor
 
-    // d1 is now in a valid but unspecified state (safe to destroy, not to use)
+    // d1 is now in a valid but unspecified state (safe to destroy, assign to, or use where no precondition is violated)
 
     // ----------- Copy assignment -----------
     Data d4("four", {4, 5, 6});
@@ -106,7 +107,7 @@ C++11:
 - Added:
     - Move constructor: `T(T&&)`
     - Move assignment operator: `T& operator=(T&&)`
-- `std::move(expr)` marks an object as rvalue so it can be moved from
+- `std::move(expr)` casts an expression to an xvalue so it can be moved from
 
 C++14:
 - Move semantics more widely adopted, used with `auto` and return value optimization (RVO)

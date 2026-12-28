@@ -54,7 +54,7 @@ void transform_string_to_uppercase() {
     string text = "openai gpt";
 
     transform(text.begin(), text.end(), text.begin(),
-              [](char ch) { return toupper(ch); });
+              [](char ch) { return static_cast<char>(std::toupper(static_cast<unsigned char>(ch))); });
 
     cout << "Uppercased: " << text << endl;
 }

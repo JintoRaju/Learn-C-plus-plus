@@ -78,9 +78,9 @@ void const_example() {
     cout << "[const] x = " << x << endl;
 }
 
-// 2. volatile → avoid compiler optimizations (for hardware/multithread use)
+// 2. volatile → avoid compiler optimizations (for hardware access; not thread synchronization)
 void volatile_example() {
-    volatile int flag = 1; // compiler re-reads every time
+    volatile int flag = 1; // volatile accesses are observable
     cout << "[volatile] flag = " << flag << endl;
 }
 
@@ -159,7 +159,7 @@ VERSION NOTES – TYPE QUALIFIERS
 
 C++98:
 - const: read-only after init
-- volatile: prevents compiler from optimizing memory access
+- volatile: makes accesses observable; not atomic or a synchronization mechanism
 - mutable: allows modification inside const-qualified object
 
 C++11:

@@ -1,3 +1,4 @@
+#include <cassert>
 #include <iostream>
 #include <string>
 #include <string_view>  // C++17 header
@@ -12,12 +13,12 @@ using namespace std;
 //
 // Solution:
 // - std::string_view is a lightweight, non-owning **view** over string data:
-//     - No memory allocation
+//     - No memory allocation by the view itself
 //     - No copy
 //     - Can view substrings without creating new objects
 //
 
-void basic_string_view() {
+void demo_basic_string_view() {
     cout << "=== std::string_view Basics ===\n";
 
     string_view sv = "Hello, World!";  // views literal — no copy
@@ -33,12 +34,14 @@ void substring_view() {
     string full = "C++20 is modern";
     string_view view(full);  // views entire string
 
-    string_view sub = view.substr(5, 2);  // view "20"
+    string_view sub = view.substr(3, 2);  // view "20"
+    assert(sub == "20");
     cout << "Substring view: " << sub << endl;
 
     // trim front/back (no actual data modified)
-    view.remove_prefix(4);  // trims "C++ "
-    view.remove_suffix(7);  // trims "modern"
+    view.remove_prefix(3);  // trims "C++"
+    view.remove_suffix(10);  // trims " is modern"
+    assert(view == "20");
     cout << "After trim: " << view << endl;
 }
 
@@ -49,7 +52,7 @@ void use_string_view_in_function(string_view sv) {
 void function_example() {
     cout << "\n=== Passing string_view to Functions ===\n";
 
-    use_string_view_in_function("temporary literal");  // very efficient
+    use_string_view_in_function("string literal");  // very efficient
     string str = "Hello again";
     use_string_view_in_function(str);  // implicit conversion
 }
@@ -68,7 +71,7 @@ void lifetime_issue() {
 }
 
 int main() {
-    basic_string_view();
+    demo_basic_string_view();
     substring_view();
     function_example();
     lifetime_issue();

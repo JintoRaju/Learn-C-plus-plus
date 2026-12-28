@@ -61,7 +61,7 @@ void process(string& s) {
 }
 
 void process(string&& s) {
-    cout << "[process] RValue (moved): " << s << "\n";
+    cout << "[process] RValue (no move just from binding a reference): " << s << "\n";
 }
 
 // Wrapper that forwards any string
@@ -74,8 +74,8 @@ void wrapper(T&& arg) {
 // Incorrect version: forces move on everything
 template<typename T>
 void wrong_wrapper(T&& arg) {
-    cout << "[wrong_wrapper] Always moves!\n";
-    process(move(arg));  // BAD: destroys even lvalues
+    cout << "[wrong_wrapper] Always casts to an rvalue!\n";
+    process(move(arg));  // BAD: casts even lvalues to rvalues; a receiver may move from them
 }
 
 //------------------------------------------------------------------------------

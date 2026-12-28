@@ -152,6 +152,14 @@ O For write-heavy apps, prefer Red-Black Trees (less rebalancing)
 O In real-world apps, use STL maps (usually Red-Black Trees underneath)
 */
 
+// Postorder cleanup: delete children before their parent.
+void destroyTree(AVLNode* root) {
+    if (!root) return;
+    destroyTree(root->left);
+    destroyTree(root->right);
+    delete root;
+}
+
 int main() {
     AVLNode* root = nullptr;
 
@@ -165,5 +173,6 @@ int main() {
     cout << "[Inorder Traversal] AVL Tree: ";
     inorder(root); cout << "\n";
 
+    destroyTree(root);
     return 0;
 }

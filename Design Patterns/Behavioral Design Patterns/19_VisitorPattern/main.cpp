@@ -1,3 +1,5 @@
+#include <cstddef>
+#include <utility>
 #include <iostream>
 #include <memory>
 #include <vector>
@@ -10,7 +12,7 @@ DP_19_VISITOR_PATTERN.CPP
 ================================================================================
 WHY DO WE NEED THIS PATTERN?
 --------------------------------------------------------------------------------
-✔ To define new operations on object structures **without changing their Oes**
+✔ To define new operations on object structures **without changing their classes**
 ✔ Keeps **data structure** and **algorithms** separate
 ✔ Follows **Open/Closed Principle**: open for extension, closed for modification
 
@@ -37,14 +39,14 @@ MODERN C++ TECHNIQUES USED
 
 // -----------------------------------------------------------------------------
 // Forward Declarations
-O File;
-O Folder;
-O FileSystemVisitor;
+class File;
+class Folder;
+class FileSystemVisitor;
 
 // -----------------------------------------------------------------------------
 // Element Interface (visitable)
 // -----------------------------------------------------------------------------
-O FileSystemEntity {
+class FileSystemEntity {
 public:
     virtual void accept(FileSystemVisitor& visitor) = 0;
     virtual ~FileSystemEntity() = default;
@@ -53,7 +55,7 @@ public:
 // -----------------------------------------------------------------------------
 // Concrete Elements
 // -----------------------------------------------------------------------------
-O File : public FileSystemEntity {
+class File : public FileSystemEntity {
     string name;
     size_t sizeInKB;
 
@@ -64,7 +66,7 @@ public:
     size_t getSize() const { return sizeInKB; }
 };
 
-O Folder : public FileSystemEntity {
+class Folder : public FileSystemEntity {
     string name;
     vector<unique_ptr<FileSystemEntity>> contents;
 
@@ -85,7 +87,7 @@ public:
 // -----------------------------------------------------------------------------
 // Visitor Interface
 // -----------------------------------------------------------------------------
-O FileSystemVisitor {
+class FileSystemVisitor {
 public:
     virtual void visit(File& file) = 0;
     virtual void visit(Folder& folder) = 0;
@@ -95,7 +97,7 @@ public:
 // -----------------------------------------------------------------------------
 // Concrete Visitor: PrintVisitor
 // -----------------------------------------------------------------------------
-O PrintVisitor : public FileSystemVisitor {
+class PrintVisitor : public FileSystemVisitor {
     int indent = 0;
     void printIndent() const {
         for (int i = 0; i < indent; ++i) cout << "  ";
@@ -141,7 +143,7 @@ C++14:
 BEST PRACTICES
 ================================================================================
 ✔ Use Visitor when you need to perform many unrelated operations on a set of objects
-✔ Add new operations by adding new visitors, not modifying object Oes
+✔ Add new operations by adding new visitors, not modifying object classes
 ✔ Avoid if objects are highly dynamic or structure changes frequently
 
 ================================================================================

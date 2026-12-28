@@ -1,3 +1,4 @@
+#include <utility>
 #include <iostream>
 #include <thread>
 #include <future>
@@ -122,7 +123,7 @@ int faulty() {
 void demo_exception_in_future() {
     future<int> f = async(faulty);
     try {
-        int val = f.get();  // will throw stored exception
+        (void)f.get();  // will throw stored exception
     } catch (const exception& e) {
         cout << "[exception] Caught: " << e.what() << "\n";
     }

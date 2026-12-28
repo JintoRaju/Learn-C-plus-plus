@@ -92,6 +92,7 @@ void ranges_structured_return_example() {
     auto res = ranges::remove_copy_if(src, back_inserter(dst),
                                       [](int x) { return x % 2 == 0; });
 
+    cout << "Input elements processed: " << distance(src.begin(), res.in) << "\n";
     cout << "Removed evens, remaining: ";
     for (int x : dst) cout << x << " ";
     cout << endl;

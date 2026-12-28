@@ -1,0 +1,24 @@
+name: C++ lessons
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  gcc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run every lesson (including C++23 and local networking)
+        run: python3 scripts/check_examples.py --include-cpp23 --network
+  clang:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run C++20 lessons with Clang
+        run: python3 scripts/check_examples.py --cxx clang++ --network

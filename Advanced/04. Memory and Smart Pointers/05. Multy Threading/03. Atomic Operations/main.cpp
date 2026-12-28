@@ -1,3 +1,4 @@
+#include <cassert>
 #include <iostream>
 #include <atomic>
 #include <thread>
@@ -11,7 +12,7 @@ C++ CONCURRENCY: ATOMIC OPERATIONS (C++11 and Beyond)
 ================================================================================
 This file demonstrates:
 - What are atomic operations and why they are needed
-- Using std::atomic<T> for lock-free synchronization
+- Using std::atomic<T> for atomic synchronization (not always lock-free)
 - How atomic prevents data races
 - Introduction to memory_order (default is sequential consistency)
 - Difference between atomic and mutex
@@ -22,22 +23,16 @@ This file demonstrates:
 // =====================================================================
 // WHY ATOMIC? (Avoiding mutex overhead for simple counters)
 // =====================================================================
-// For small variables like integers, lock-free atomic operations are faster
-// and less resource-heavy than mutexes.
+// Atomic operations may be cheaper than mutexes; measure and check is_lock_free().
 
-int non_atomic_counter = 0;
-void race_with_plain_int() {
-    for (int i = 0; i < 10000; ++i)
-        ++non_atomic_counter; // NOT thread-safe
-}
-
+// Do not execute this anti-pattern: concurrent ++non_atomic_counter on a plain int
+// is a data race, so there is no guaranteed result (not just lost updates).
+// int non_atomic_counter = 0;
+// thread t1([] { ++non_atomic_counter; });
+// thread t2([] { ++non_atomic_counter; });
+// t1.join(); t2.join();
 void demonstrate_data_race_with_int() {
-    non_atomic_counter = 0;
-    thread t1(race_with_plain_int);
-    thread t2(race_with_plain_int);
-    t1.join();
-    t2.join();
-    cout << "[Non-Atomic] Final value (expected 20000): " << non_atomic_counter << "\n";
+    cout << "[Unsafe example] Not executed: concurrent writes to a plain int are undefined behavior.\n";
 }
 
 // =====================================================================
@@ -56,6 +51,7 @@ void demonstrate_atomic_counter() {
     thread t2(safe_atomic_increment);
     t1.join();
     t2.join();
+    assert(atomic_counter == 20000);
     cout << "[Atomic] Final value: " << atomic_counter << "\n";
 }
 
@@ -81,6 +77,7 @@ void demonstrate_atomic_flag() {
     thread t2(spinlock_example);
     t1.join();
     t2.join();
+    assert(protected_shared == 2000);
     cout << "[AtomicFlag] Shared value: " << protected_shared << "\n";
 }
 

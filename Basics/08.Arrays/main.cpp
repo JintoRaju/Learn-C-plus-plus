@@ -1,3 +1,4 @@
+#include <cstddef>
 #include <iostream>
 #include <array>  // For std::array (C++11+)
 using namespace std;
@@ -25,10 +26,11 @@ using namespace std;
 void c_style_array_demo() {
     cout << "=== C-style Fixed Arrays ===\n";
 
-    int nums[5];  // uninitialized, contains garbage values
+    // int nums[5];  // uninitialized: reading its elements is undefined behavior
 
     // safer to zero-initialize
     int zeros[5] = {};  // all values = 0
+    cout << "First zero: " << zeros[0] << endl;
     int values[5] = {1, 2};  // rest are 0
 
     for (int i = 0; i < 5; ++i) {

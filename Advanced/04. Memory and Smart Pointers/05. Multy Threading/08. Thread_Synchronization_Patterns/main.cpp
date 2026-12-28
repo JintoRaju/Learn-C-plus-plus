@@ -3,6 +3,7 @@
 #include <mutex>
 #include <condition_variable>
 #include <chrono>
+#include <queue>
 using namespace std;
 
 /*
@@ -61,16 +62,15 @@ void guarded_consumer() {
 // Thread-safe buffer access — block when full or empty.
 
 const int MAX_BUFFER = 3;
-int buffer[MAX_BUFFER];
-int count = 0;
+queue<int> buffer; // FIFO, unlike a stack of items
 mutex buffer_mutex;
 condition_variable buffer_not_full, buffer_not_empty;
 
 void bounded_producer() {
     for (int i = 0; i < 5; ++i) {
         unique_lock<mutex> lock(buffer_mutex);
-        buffer_not_full.wait(lock, [] { return count < MAX_BUFFER; });
-        buffer[count++] = i;
+        buffer_not_full.wait(lock, [] { return buffer.size() < MAX_BUFFER; });
+        buffer.push(i);
         cout << "[Buffer] Produced: " << i << "\n";
         buffer_not_empty.notify_one();
     }
@@ -79,8 +79,9 @@ void bounded_producer() {
 void bounded_consumer() {
     for (int i = 0; i < 5; ++i) {
         unique_lock<mutex> lock(buffer_mutex);
-        buffer_not_empty.wait(lock, [] { return count > 0; });
-        int item = buffer[--count];
+        buffer_not_empty.wait(lock, [] { return !buffer.empty(); });
+        int item = buffer.front();
+        buffer.pop();
         cout << "[Buffer] Consumed: " << item << "\n";
         buffer_not_full.notify_one();
     }

@@ -1,3 +1,4 @@
+#include <iterator>
 #include <iostream>
 #include <vector>
 #include <algorithm>  // for set algorithms

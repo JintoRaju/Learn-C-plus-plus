@@ -106,10 +106,18 @@ BEST PRACTICES
 ✔ Use helper functions to separate logic from main()
 */
 
+// Postorder cleanup: delete children before their parent.
+void destroyTree(TreeNode* root) {
+    if (!root) return;
+    destroyTree(root->left);
+    destroyTree(root->right);
+    delete root;
+}
+
 int main() {
     // Building the following tree:
     //         1
-    //       /   \
+    //       /   \   (branches)
     //     2       3
     //    / \     /
     //   4   5   6
@@ -133,5 +141,6 @@ int main() {
     cout << "[LevelOrder] ";
     levelOrder(root); cout << "\n";
 
+    destroyTree(root);
     return 0;
 }

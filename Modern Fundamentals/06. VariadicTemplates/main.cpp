@@ -1,3 +1,4 @@
+#include <utility>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -64,12 +65,6 @@ void print_fold(Args... args) {
 //------------------------------------------------------------------------------
 // 3. PERFECT FORWARDING WITH VARIADIC TEMPLATES
 //------------------------------------------------------------------------------
-template<typename... Args>
-void call_me(Args&&... args) {
-    cout << "[call_me] Forwarding to target...\n";
-    forward_all(forward<Args>(args)...); // Perfectly forward args
-}
-
 void forward_all() {
     cout << "[forward_all] (no args)\n";
 }
@@ -78,6 +73,12 @@ template<typename T, typename... Rest>
 void forward_all(T&& arg, Rest&&... rest) {
     cout << "[forward_all] Got: " << arg << "\n";
     forward_all(forward<Rest>(rest)...);
+}
+
+template<typename... Args>
+void call_me(Args&&... args) {
+    cout << "[call_me] Forwarding to target...\n";
+    forward_all(forward<Args>(args)...); // Perfectly forward args
 }
 
 /*

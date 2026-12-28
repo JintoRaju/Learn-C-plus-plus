@@ -1,158 +1,56 @@
-#include <iostream>
+#include "../socket_utils.hpp"
 #include <cstring>
-#include <unistd.h>
-#include <sys/socket.h>
+#include <iostream>
+#include <string>
 #include <sys/un.h>
-using namespace std;
 
-/*
-================================================================================
-WHY DO WE NEED THIS TOPIC?
---------------------------------------------------------------------------------
-✔ Sometimes, two processes on the same machine need to communicate.
-✔ Using TCP/UDP loopback is slow and unnecessary.
-✔ Unix Domain Sockets (UDS):
-   - Use the filesystem as the address space (`/tmp/mysocket`)
-   - Avoids IP overhead
-   - Faster, secure, efficient for local-only communication
+// Unix domain sockets are local IPC. Use a private working directory for this
+// lesson. Do not unlink an arbitrary pre-existing path before binding.
+constexpr const char* SOCKET_PATH = "./learn_cpp_uds.sock";
 
-Used in:
-✔ System daemons (e.g., Docker, X11, systemd)
-✔ Fast IPC between apps
-✔ Testing client/server without using a real network
+sockaddr_un address() {
+    sockaddr_un addr{};
+    addr.sun_family = AF_UNIX;
+    static_assert(sizeof("./learn_cpp_uds.sock") <= sizeof(addr.sun_path));
+    std::memcpy(addr.sun_path, SOCKET_PATH, std::strlen(SOCKET_PATH) + 1);
+    return addr;
+}
 
-================================================================================
-TOPICS COVERED:
-1. Creating a Unix domain socket server
-2. Connecting with a client
-3. Sending and receiving data
-4. Using `AF_UNIX` and `SOCK_STREAM` for local TCP-like communication
-================================================================================
-*/
+struct SocketPathCleanup {
+    ~SocketPathCleanup() { ::unlink(SOCKET_PATH); }
+};
 
-// =============================================================================
-// SOCKET FILE NAME (must be filesystem path)
-// =============================================================================
-const char* SOCKET_PATH = "/tmp/mysocket_uds";
-
-// =============================================================================
-// SERVER FUNCTION
-// =============================================================================
 void uds_server() {
-    int server_fd = socket(AF_UNIX, SOCK_STREAM, 0);
-    if (server_fd < 0) {
-        perror("socket() failed");
-        return;
-    }
-
-    // Remove old socket file if it exists
-    unlink(SOCKET_PATH);
-
-    sockaddr_un addr{};
-    addr.sun_family = AF_UNIX;
-    strcpy(addr.sun_path, SOCKET_PATH);
-
-    if (bind(server_fd, (sockaddr*)&addr, sizeof(addr)) < 0) {
-        perror("bind() failed");
-        close(server_fd);
-        return;
-    }
-
-    if (listen(server_fd, 1) < 0) {
-        perror("listen() failed");
-        close(server_fd);
-        return;
-    }
-
-    cout << "[Server] Waiting for connection on " << SOCKET_PATH << "\n";
-
-    int client_fd = accept(server_fd, nullptr, nullptr);
-    if (client_fd < 0) {
-        perror("accept() failed");
-        close(server_fd);
-        return;
-    }
-
-    char buffer[1024];
-    ssize_t bytes = recv(client_fd, buffer, sizeof(buffer), 0);
-    if (bytes > 0) {
-        buffer[bytes] = '\0';
-        cout << "[Server] Received: " << buffer << "\n";
-
-        string reply = "Hello from UDS server!";
-        send(client_fd, reply.c_str(), reply.length(), 0);
-    }
-
-    close(client_fd);
-    close(server_fd);
-    unlink(SOCKET_PATH); // Cleanup
+    auto server = lesson_net::open_socket(AF_UNIX, SOCK_STREAM);
+    auto addr = address();
+    if (::bind(server.get(), reinterpret_cast<const sockaddr*>(&addr), sizeof(addr)) < 0)
+        lesson_net::fail("bind (choose a clean private directory)");
+    SocketPathCleanup cleanup; // only unlink after successful bind
+    if (::listen(server.get(), 1) < 0) lesson_net::fail("listen");
+    std::cout << "UDS listening at " << SOCKET_PATH << std::endl;
+    auto client = lesson_net::accept_client(server.get());
+    lesson_net::echo_stream(client.get());
 }
 
-// =============================================================================
-// CLIENT FUNCTION
-// =============================================================================
-void uds_client(const string& msg) {
-    int client_fd = socket(AF_UNIX, SOCK_STREAM, 0);
-    if (client_fd < 0) {
-        perror("socket() failed");
-        return;
-    }
-
-    sockaddr_un addr{};
-    addr.sun_family = AF_UNIX;
-    strcpy(addr.sun_path, SOCKET_PATH);
-
-    if (connect(client_fd, (sockaddr*)&addr, sizeof(addr)) < 0) {
-        perror("connect() failed");
-        close(client_fd);
-        return;
-    }
-
-    send(client_fd, msg.c_str(), msg.length(), 0);
-
-    char buffer[1024];
-    ssize_t bytes = recv(client_fd, buffer, sizeof(buffer), 0);
-    if (bytes > 0) {
-        buffer[bytes] = '\0';
-        cout << "[Client] Reply: " << buffer << "\n";
-    }
-
-    close(client_fd);
+void uds_client(const std::string& msg) {
+    auto client = lesson_net::open_socket(AF_UNIX, SOCK_STREAM);
+    lesson_net::set_timeouts(client.get());
+    auto addr = address();
+    if (::connect(client.get(), reinterpret_cast<const sockaddr*>(&addr), sizeof(addr)) < 0)
+        lesson_net::fail("connect");
+    std::cout << "Echo: " << lesson_net::echo_request(client.get(), msg) << '\n';
 }
 
-// =============================================================================
-// MAIN — Choose mode
-// =============================================================================
 int main(int argc, char* argv[]) {
-    if (argc == 2 && string(argv[1]) == "server") {
-        uds_server();
-    } else if (argc == 3 && string(argv[1]) == "client") {
-        uds_client(argv[2]);
-    } else {
-        cout << "Usage:\n";
-        cout << "  " << argv[0] << " server\n";
-        cout << "  " << argv[0] << " client <message>\n";
+    try {
+        if (argc == 2 && std::string(argv[1]) == "server") uds_server();
+        else if (argc == 3 && std::string(argv[1]) == "client") uds_client(argv[2]);
+        else std::cout << "Usage: " << argv[0] << " server | client <message>\n";
+    } catch (const std::exception& e) {
+        std::cerr << e.what() << '\n';
+        return 1;
     }
-
-    return 0;
 }
 
-/*
-================================================================================
-VERSION NOTES
-================================================================================
-POSIX:
-- Unix Domain Sockets are a UNIX standard, available since early UNIX versions
-
-C++:
-- Works with any C++11/14/17/20 version (no changes required)
-
-================================================================================
-BEST PRACTICES
-================================================================================
-- Use UDS when both processes are on the same machine
-- Always unlink old socket file before binding
-- Permissions on socket files matter (can restrict access)
-- Use SOCK_DGRAM for datagram-style UDS (like UDP)
-- Use abstract namespace (starts with '\0') to avoid creating filesystem files
-*/
+// After a forced termination, manually remove a stale socket only after
+// verifying that no running server owns it. File permissions influence access.

@@ -51,7 +51,7 @@ public:
 class HardDrive {
 public:
     string read(long lba, int size) {
-        cout << "[HardDrive] Reading data from sector " << lba << "\n";
+        cout << "[HardDrive] Reading data from sector " << lba << " (" << size << " bytes requested)\n";
         return "OS_BOOT_CODE";
     }
 };

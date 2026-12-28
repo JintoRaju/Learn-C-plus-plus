@@ -51,7 +51,7 @@ void access_errors_and_safe_cast() {
 
     // Unsafe cast (wrong type)
     try {
-        int x = any_cast<int>(value);  // throws
+        (void)any_cast<int>(value);  // throws
     } catch (const bad_any_cast& e) {
         cout << "Caught bad_any_cast: " << e.what() << endl;
     }

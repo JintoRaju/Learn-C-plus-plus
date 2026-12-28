@@ -1,3 +1,5 @@
+#include <cstddef>
+#include <optional>
 #include <iostream>
 #include <vector>
 using namespace std;
@@ -46,7 +48,7 @@ void vector_array_demo() {
     v.push_back(4); // O(1) amortized
 
     cout << "[std::vector] Elements: ";
-    for (int i = 0; i < v.size(); ++i) {
+    for (std::size_t i = 0; i < v.size(); ++i) {
         cout << v[i] << " ";
     }
     cout << "\n";
@@ -55,11 +57,11 @@ void vector_array_demo() {
 //------------------------------------------------------------------------------
 // 3. SEARCH IN ARRAY — LINEAR SEARCH (O(n))
 //------------------------------------------------------------------------------
-int linear_search(const vector<int>& arr, int key) {
-    for (int i = 0; i < arr.size(); ++i) {
+std::optional<std::size_t> linear_search(const vector<int>& arr, int key) {
+    for (std::size_t i = 0; i < arr.size(); ++i) {
         if (arr[i] == key) return i;
     }
-    return -1;
+    return std::nullopt;
 }
 
 //------------------------------------------------------------------------------
@@ -129,8 +131,8 @@ int main() {
 
     // Try searching for an element
     vector<int> test = {5, 10, 15, 20};
-    int index = linear_search(test, 15);
-    cout << "[Search] Found 15 at index: " << index << "\n";
+    if (auto index = linear_search(test, 15))
+        cout << "[Search] Found 15 at index: " << *index << "\n";
 
     return 0;
 }

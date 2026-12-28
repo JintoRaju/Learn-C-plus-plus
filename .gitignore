@@ -41,3 +41,5 @@ install_manifest.txt
 *.bak
 *.tmp
 
+__pycache__/
+learn_cpp_uds.sock

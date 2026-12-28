@@ -1,4 +1,7 @@
+#include <cstddef>
 #include <iostream>
+#include <cerrno>
+#include <string_view>
 #include <cstring>
 #include <unistd.h>
 #include <arpa/inet.h>
@@ -52,8 +55,12 @@ void send_broadcast(const string& msg) {
     broadcast_addr.sin_port = htons(PORT);
     inet_pton(AF_INET, "255.255.255.255", &broadcast_addr.sin_addr); // OR your subnet like 192.168.1.255
 
-    sendto(sockfd, msg.c_str(), msg.length(), 0,
-           (sockaddr*)&broadcast_addr, sizeof(broadcast_addr));
+    if (sendto(sockfd, msg.c_str(), msg.length(), 0,
+               (sockaddr*)&broadcast_addr, sizeof(broadcast_addr)) < 0) {
+        perror("sendto");
+        close(sockfd);
+        return;
+    }
 
     cout << "[Broadcast Sender] Sent: " << msg << "\n";
 
@@ -87,9 +94,12 @@ void receive_broadcast() {
     while (true) {
         memset(buffer, 0, BUFFER_SIZE);
         ssize_t bytes = recvfrom(sockfd, buffer, BUFFER_SIZE, 0, nullptr, nullptr);
-        if (bytes > 0) {
-            buffer[bytes] = '\0';
-            cout << "[Broadcast Receiver] Received: " << buffer << "\n";
+        if (bytes >= 0) {
+            cout << "[Broadcast Receiver] Received: "
+                 << string_view(buffer, static_cast<size_t>(bytes)) << "\n";
+        } else if (errno != EINTR) {
+            perror("recvfrom");
+            break;
         }
     }
 
